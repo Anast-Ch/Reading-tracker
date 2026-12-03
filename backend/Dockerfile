@@ -7,13 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Зависимости отдельным слоем: при правке кода они не переустанавливаются
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
 
-# Обложки лежат в /app/static/covers — сюда подключается том
 RUN useradd --system --uid 1000 --no-create-home appuser \
     && mkdir -p static/covers \
     && chown -R appuser static
