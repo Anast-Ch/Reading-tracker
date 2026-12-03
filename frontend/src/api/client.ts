@@ -17,8 +17,8 @@ export const messageOf = (e: unknown): string =>
 
 const FIELD_MESSAGES: Record<string, string> = {
   email: "Некорректный email",
-  password: "Пароль: от 8 символов, не более 72 байт (кириллица занимает 2 байта на символ)",
-  new_password: "Пароль: от 8 символов, не более 72 байт (кириллица занимает 2 байта на символ)",
+  password: "Пароль: от 8 символов, не более 72 байт (кириллица занимает 2 байта на символ)", //будет изменено
+  new_password: "Пароль: от 8 символов, не более 72 байт (кириллица занимает 2 байта на символ)", //будет изменено
   title: "Название: от 1 до 500 символов",
   author: "Автор: от 1 до 300 символов",
   publish_year: "Год издания: число от 1 до 9999",
@@ -27,6 +27,8 @@ const FIELD_MESSAGES: Record<string, string> = {
   start_date: "Некорректная дата начала",
   finish_date: "Некорректная дата окончания",
   file: "Не выбран файл",
+  name: "Имя: от 1 до 150 символов",
+  current_password: "Введите текущий пароль",
 };
 
 function detailToMessage(detail: unknown): string {
@@ -42,7 +44,7 @@ function detailToMessage(detail: unknown): string {
 
 interface Options {
   method?: string;
-  body?: unknown;
+  body?: unknown; 
   form?: FormData; 
   auth?: boolean;
 }
