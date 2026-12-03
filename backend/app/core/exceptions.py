@@ -24,3 +24,15 @@ class StatsParamsError(Exception):
 
 class WrongPasswordError(Exception):
     """Неверный текущий пароль при смене пароля."""
+
+
+class SearchUnavailableError(Exception):
+    """FantLab недоступен: нет сети, таймаут или неожиданный ответ."""
+
+
+class EditionNotFoundError(Exception):
+    """Издание с таким номером на FantLab не найдено."""
+
+
+class EditionCoverMissingError(Exception):
+    """У издания на FantLab нет подходящей картинки обложки."""

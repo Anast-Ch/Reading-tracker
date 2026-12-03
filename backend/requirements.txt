@@ -37,3 +37,6 @@ websockets==16.1.1
 psycopg2-binary==2.9.13
 pillow==12.3.0
 python-multipart==0.0.32
+certifi==2026.11.20
+httpcore==1.0.9
+httpx==0.29.0
