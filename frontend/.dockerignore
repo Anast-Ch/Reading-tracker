@@ -1,0 +1,10 @@
+node_modules
+dist
+# локальные переменные (например, VITE_API_URL) не должны попасть в сборку
+.env
+.env.*
+*.local
+npm-debug.log*
+.vscode
+.idea
+.DS_Store
