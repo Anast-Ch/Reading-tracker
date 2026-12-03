@@ -1,14 +1,3 @@
-"""Клиент API FantLab: поиск произведений, данные издания, картинка обложки.
-
-Документация API: https://github.com/FantLab/FantLab-API
-Особенности, которые здесь учтены:
-- API отвечает только кодами 200 и 404;
-- числа иногда приходят строками, а 0 означает «нет данных»;
-- в названиях могут встречаться bb-теги вида [b]...[/b].
-
-Нет сети, таймаут, код ответа кроме 200/404 или невалидный JSON —
-всё это SearchUnavailableError.
-"""
 import re
 from dataclasses import dataclass
 
@@ -25,8 +14,8 @@ IMAGES_BASE_URL = "https://fantlab.ru"
 TIMEOUT = httpx.Timeout(5.0, connect=3.0)
 HEADERS = {"User-Agent": "ReadingTracker/1.0"}
 
-PAGE_SIZE = 25  # столько записей FantLab отдаёт на страницу поиска
-MAX_RESULTS = 1000  # дальше FantLab результаты не отдаёт
+PAGE_SIZE = 25  
+MAX_RESULTS = 1000  
 
 # Книжные типы произведений (work_type_id из /config.json FantLab):
 # роман, сборник, роман-эпопея, антология, пьеса, документальное произведение,
@@ -34,7 +23,6 @@ MAX_RESULTS = 1000  # дальше FantLab результаты не отдаё�
 # научно-популярная книга, биография, мемуары, дневник.
 BOOK_WORK_TYPE_IDS = {1, 3, 13, 17, 18, 20, 27, 28, 41, 42, 43, 44, 53, 60, 61, 62}
 
-# Ограничения полей книги в нашей базе
 TITLE_MAX_LENGTH = 500
 AUTHOR_MAX_LENGTH = 300
 PUBLISH_YEAR_MAX = 9999
@@ -66,7 +54,7 @@ class SearchPage:
 class Edition:
     pages_count: int | None
     publish_year: int | None
-    image: str | None  # путь к картинке на fantlab.ru, например /images/editions/big/1?r=2
+    image: str | None  
 
 
 def search_works(query: str, page: int) -> SearchPage:
@@ -75,7 +63,7 @@ def search_works(query: str, page: int) -> SearchPage:
         f"{API_BASE_URL}/search-works",
         params={"q": query, "page": page, "onlymatches": 0},
     )
-    if response.status_code == 404:  # страница за концом выдачи
+    if response.status_code == 404:  
         return SearchPage(items=[], has_more=False)
 
     data = _json(response)

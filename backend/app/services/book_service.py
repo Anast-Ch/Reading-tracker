@@ -2,10 +2,17 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import BookNotFoundError, BookValidationError
+from app.core.config import settings
+from app.core.exceptions import (
+    BookNotFoundError,
+    BookValidationError,
+    CoverValidationError,
+    EditionCoverMissingError,
+)
 from app.models.user_book import UserBook
 from app.repositories.book_repository import BookRepository
 from app.schemas.book import BookCreate, BookUpdate
+from app.services import fantlab_client
 from app.services.cover_service import delete_cover_file, save_cover
 
 RULE_FIELDS = ("status", "start_date", "finish_date", "rating")
@@ -127,6 +134,24 @@ class BookService:
             raise
         delete_cover_file(old_path)
         return book
+
+    def set_cover_from_fantlab(
+        self, user_id: int, book_id: int, edition_id: int
+    ) -> UserBook:
+        """Скачивает обложку издания с FantLab и ставит её книге.
+
+        Сначала проверяется книга, чтобы не ходить на FantLab зря.
+        При любой ошибке у книги остаётся прежняя обложка.
+        """
+        self.get_book(user_id, book_id)
+        edition = fantlab_client.get_edition(edition_id)
+        content = fantlab_client.download_image(
+            edition.image, settings.max_cover_size_bytes
+        )
+        try:
+            return self.set_cover(user_id, book_id, content)
+        except CoverValidationError:
+            raise EditionCoverMissingError(fantlab_client.COVER_MISSING_MESSAGE)
 
     def remove_cover(self, user_id: int, book_id: int) -> UserBook:
         book = self.get_book(user_id, book_id)

@@ -18,6 +18,9 @@ from app.core.exceptions import (
     BookNotFoundError,
     BookValidationError,
     CoverValidationError,
+    EditionCoverMissingError,
+    EditionNotFoundError,
+    SearchUnavailableError,
 )
 from app.db.database import get_db
 from app.models.user import User
@@ -28,6 +31,7 @@ from app.schemas.book import (
     BookStatus,
     BookUpdate,
 )
+from app.schemas.search import FantlabCoverIn
 from app.services.book_service import BookService
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -62,7 +66,6 @@ def list_books(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-# counts и years объявлены ДО /{book_id}, иначе их перехватит /{book_id}
 @router.get("/counts", response_model=BookCounts)
 def get_counts(
     db: Session = Depends(get_db),
@@ -126,7 +129,6 @@ def upload_cover(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    # читаем на 1 байт больше лимита, чтобы заметить превышение
     content = file.file.read(settings.max_cover_size_bytes + 1)
     try:
         return BookService(db).set_cover(current_user.id, book_id, content)
@@ -134,6 +136,25 @@ def upload_cover(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except CoverValidationError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.post("/{book_id}/cover/from-fantlab", response_model=BookOut)
+def set_cover_from_fantlab(
+    book_id: int,
+    data: FantlabCoverIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        return BookService(db).set_cover_from_fantlab(
+            current_user.id, book_id, data.edition_id
+        )
+    except (BookNotFoundError, EditionNotFoundError) as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except EditionCoverMissingError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except SearchUnavailableError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
 
 
 @router.delete("/{book_id}/cover", response_model=BookOut)
