@@ -1,101 +1,126 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { messageOf } from "../api/client";
+import { searchBooks } from "../api/searchApi";
+import type { EditionInfo, SearchItem } from "../api/searchApi";
 import "./BookSearch.css";
-
-interface SearchResult {
-  title: string;
-  author: string;
-  publish_year?: number;
-  pages_count?: number;
-  cover_url?: string;
-}
+import "./BookSearchExtra.css";
 
 interface Props {
-  onSelect: (book: SearchResult) => void;
-  selectedBook: SearchResult | null;
+  selected: SearchItem | null;
+  edition: EditionInfo | null;
+  editionLoading: boolean;
+  note: string;
+  onSelect: (item: SearchItem) => void;
   onClear: () => void;
 }
 
-// для проверки прокрутки
-const MOCK_RESULTS: SearchResult[] = [
-  { title: "Война и мир", author: "Лев Толстой", publish_year: 1869, pages_count: 1300 },
-  { title: "Преступление и наказание", author: "Фёдор Достоевский", publish_year: 1866, pages_count: 671 },
-  { title: "Мастер и Маргарита", author: "Михаил Булгаков", publish_year: 1967, pages_count: 480 },
-  { title: "1984", author: "Джордж Оруэлл", publish_year: 1949, pages_count: 328 },
-  { title: "Сто лет одиночества", author: "Габриэль Гарсиа Маркес", publish_year: 1967, pages_count: 417 },
-  { title: "Убить пересмешника", author: "Харпер Ли", publish_year: 1960, pages_count: 281 },
-  { title: "Великий Гэтсби", author: "Ф. Скотт Фицджеральд", publish_year: 1925, pages_count: 180 },
-  { title: "Над пропастью во ржи", author: "Джером Сэлинджер", publish_year: 1951, pages_count: 214 },
-  { title: "Гарри Поттер и философский камень", author: "Дж. К. Роулинг", publish_year: 1997, pages_count: 309 },
-  { title: "Игра в бисер", author: "Герман Гессе", publish_year: 1943, pages_count: 558 },
-  { title: "Лавр", author: "Евгений Водолазкин", publish_year: 2012, pages_count: 384 },
-  { title: "Зулейха открывает глаза", author: "Гузель Яхина", publish_year: 2015, pages_count: 496 },
-  { title: "Маленький принц", author: "Антуан де Сент-Экзюпери", publish_year: 1943, pages_count: 96 },
-  { title: "Три товарища", author: "Эрих Мария Ремарк", publish_year: 1936, pages_count: 480 },
-  { title: "Шёл по дороге человек", author: "Кормак Маккарти", publish_year: 2006, pages_count: 613 },
-  { title: "Норвежский лес", author: "Харуки Мураками", publish_year: 1987, pages_count: 296 },
-  { title: "Имя розы", author: "Умберто Эко", publish_year: 1980, pages_count: 536 },
-  { title: "Собор Парижской Богоматери", author: "Виктор Гюго", publish_year: 1831, pages_count: 934 },
-];
+const MIN_QUERY = 3;
 
-export default function BookSearch({ onSelect, selectedBook, onClear }: Props) {
+function Thumb({ url, title }: { url: string | null; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) {
+    return (
+      <span className="book-search__placeholder" aria-hidden="true">
+        {title.trim().charAt(0).toUpperCase()}
+      </span>
+    );
+  }
+  return <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />;
+}
+
+export default function BookSearch({ selected, edition, editionLoading, note, onSelect, onClear }: Props) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [results, setResults] = useState<SearchItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const lastRequest = useRef(0);
+  const activeQuery = useRef("");
 
-  async function handleSearch() {
-    if (!query.trim()) return;
-    setSearching(true);
+  useEffect(() => {
+    if (!open) return;
+    function onClickOutside(e: MouseEvent) {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, [open]);
+
+  const canSearch = query.trim().length >= MIN_QUERY;
+  const nothingFound = searched && !loading && !error && results.length === 0 && !hasMore;
+
+  async function load(nextPage: number) {
+    const id = ++lastRequest.current;
+    setLoading(true);
     setError("");
-    setResults([]);
     setOpen(true);
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const filtered = MOCK_RESULTS.filter(
-        (b) =>
-          b.title.toLowerCase().includes(query.toLowerCase()) ||
-          b.author.toLowerCase().includes(query.toLowerCase())
-      );
-      setResults(filtered);
-      if (filtered.length === 0) setError("Ничего не найдено — заполните форму ниже");
-    } catch {
-      setError("Поиск недоступен — введите вручную");
+      const res = await searchBooks(activeQuery.current, nextPage);
+      if (id !== lastRequest.current) return;
+      setResults((prev) => (nextPage === 1 ? res.items : [...prev, ...res.items]));
+      setPage(res.page);
+      setHasMore(res.has_more);
+      setSearched(true);
+    } catch (e) {
+      if (id !== lastRequest.current) return;
+      if (nextPage === 1) {
+        setResults([]);
+        setHasMore(false);
+        setSearched(false);
+      }
+      setError(messageOf(e));
     } finally {
-      setSearching(false);
+      if (id === lastRequest.current) setLoading(false);
     }
   }
 
-  function handleSelect(book: SearchResult) {
-    onSelect(book);
+  function handleSearch() {
+    if (!canSearch) return;
+    activeQuery.current = query.trim();
+    load(1);
+  }
+
+  function resetInput() {
+    lastRequest.current++;
+    setQuery("");
+    setResults([]);
+    setPage(1);
+    setHasMore(false);
+    setSearched(false);
+    setLoading(false);
+    setError("");
+    setOpen(false);
+  }
+
+  function handleSelect(item: SearchItem) {
+    onSelect(item);
     setOpen(false);
   }
 
   function handleClearSelected() {
-    setQuery("");
-    setResults([]);
-    setError("");
-    setOpen(false);
     onClear();
+    setOpen(results.length > 0);
   }
 
-  if (selectedBook) {
+  if (selected) {
     return (
       <div className="search-selected">
         <div className="search-selected__card">
           <div className="search-selected__cover">
-            {selectedBook.cover_url ? (
-              <img src={selectedBook.cover_url} alt={selectedBook.title} />
-            ) : (
-              <div className="cover--empty">📚</div>
-            )}
+            <Thumb url={selected.cover_url} title={selected.title} />
           </div>
           <div className="search-selected__info">
-            <h4>{selectedBook.title}</h4>
-            <p>{selectedBook.author}</p>
-            {selectedBook.publish_year && <p>{selectedBook.publish_year} г.</p>}
-            {selectedBook.pages_count && <p>{selectedBook.pages_count} стр.</p>}
+            <h4>{selected.title}</h4>
+            <p>{selected.author ?? "Автор не указан"}</p>
+            {selected.work_type && <p>{selected.work_type}</p>}
+            {editionLoading && <p>Загрузка данных издания...</p>}
+            {edition?.publish_year && <p>{edition.publish_year} г.</p>}
+            {edition?.pages_count && <p>{edition.pages_count} стр.</p>}
+            {note && <p className="field__error">{note}</p>}
           </div>
           <button
             type="button"
@@ -112,14 +137,17 @@ export default function BookSearch({ onSelect, selectedBook, onClear }: Props) {
   }
 
   return (
-    <div className="book-search">
-      <label className="field">
-        Поиск книги
+    <div className="book-search" ref={wrapRef}>
+      <div className="field">
+        <label htmlFor="book-search-input">Поиск книги (необязательно)</label>
         <div className="book-search__row">
           <div className="book-search__input-wrap">
             <input
+              id="book-search-input"
               type="text"
-              placeholder="Введите название или автора"
+              maxLength={200}
+              autoFocus
+              placeholder="Название или автор, от 3 символов"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => results.length > 0 && setOpen(true)}
@@ -135,12 +163,7 @@ export default function BookSearch({ onSelect, selectedBook, onClear }: Props) {
               <button
                 type="button"
                 className="book-search__clear-input"
-                onClick={() => {
-                  setQuery("");
-                  setResults([]);
-                  setError("");
-                  setOpen(false);
-                }}
+                onClick={resetInput}
                 aria-label="Очистить"
                 title="Очистить"
               >
@@ -152,33 +175,44 @@ export default function BookSearch({ onSelect, selectedBook, onClear }: Props) {
             type="button"
             className="btn btn--blue btn--small"
             onClick={handleSearch}
-            disabled={searching || !query.trim()}
+            disabled={loading || !canSearch}
           >
-            {searching ? "..." : "Найти"}
+            {loading ? "..." : "Найти"}
           </button>
         </div>
-        {error && <span className="field__error">{error}</span>}
-      </label>
+        {error && (
+          <span className="field__error" role="alert">
+            {error}
+          </span>
+        )}
+        {nothingFound && <span className="mut">Ничего не найдено, заполните форму ниже</span>}
+      </div>
 
-      {open && results.length > 0 && (
+      {open && (results.length > 0 || hasMore) && (
         <ul className="book-search__results">
-          {results.map((book, idx) => (
-            <li key={idx}>
-              <button type="button" className="book-search__result-item" onClick={() => handleSelect(book)}>
+          {results.map((item, index) => (
+            <li key={`${item.edition_id ?? "none"}-${index}`}>
+              <button type="button" className="book-search__result-item" onClick={() => handleSelect(item)}>
                 <div className="book-search__result-cover">
-                  {book.cover_url ? (
-                    <img src={book.cover_url} alt={book.title} />
-                  ) : (
-                    <div className="cover--empty">📚</div>
-                  )}
+                  <Thumb url={item.cover_url} title={item.title} />
                 </div>
                 <div className="book-search__result-info">
-                  <strong>{book.title}</strong>
-                  <span>{book.author}</span>
+                  <strong>{item.title}</strong>
+                  <span>
+                    {item.author ?? "Автор не указан"}
+                    {item.work_type ? ` · ${item.work_type}` : ""}
+                  </span>
                 </div>
               </button>
             </li>
           ))}
+          {hasMore && (
+            <li>
+              <button type="button" className="book-search__more" disabled={loading} onClick={() => load(page + 1)}>
+                {loading ? "Загрузка..." : "Показать ещё"}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

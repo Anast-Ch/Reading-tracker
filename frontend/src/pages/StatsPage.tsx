@@ -5,6 +5,7 @@ import RatingBars from "../components/RatingBars";
 import ReadBooksList from "../components/ReadBooksList";
 import StatCard from "../components/StatCard";
 import { useStatistics } from "../hooks/useStatistics";
+import Movable from "../layout/Movable";
 import {
   bucketsFor,
   chartTitle,
@@ -41,11 +42,13 @@ export default function StatsPage() {
     <main className="container page">
       <div className="stats-head">
         <h1>Статистика</h1>
-        <PeriodSwitcher
-          period={period}
-          onTypeChange={(t: PeriodType) => setPeriod(currentPeriod(t))}
-          onShift={(delta) => setPeriod((p) => shiftPeriod(p, delta))}
-        />
+        <Movable id="stats:period">
+          <PeriodSwitcher
+            period={period}
+            onTypeChange={(t: PeriodType) => setPeriod(currentPeriod(t))}
+            onShift={(delta) => setPeriod((p) => shiftPeriod(p, delta))}
+          />
+        </Movable>
       </div>
 
       {error && (
@@ -55,26 +58,32 @@ export default function StatsPage() {
       )}
 
       <div className="stat-cards">
-        <StatCard
-          tone="yellow"
-          label="Прочитано книг"
-          value={String(stats?.count_read ?? "—")}
-          loading={statsLoading}
-        />
-        <StatCard
-          tone="pink"
-          label="Средняя оценка"
-          value={formatAverage(stats?.average_rating)}
-          hint="Книги без оценки не учитываются"
-          loading={statsLoading}
-        />
-        <StatCard
-          tone="blue"
-          label="Прочитано страниц"
-          value={pagesTotal.toLocaleString("ru-RU")}
-          hint={withPages.length ? `По книгам, где указаны страницы: ${withPages.length}` : "Страницы в книгах не указаны"}
-          loading={booksLoading}
-        />
+        <Movable id="stats:card-count">
+          <StatCard
+            tone="yellow"
+            label="Прочитано книг"
+            value={String(stats?.count_read ?? "—")}
+            loading={statsLoading}
+          />
+        </Movable>
+        <Movable id="stats:card-rating">
+          <StatCard
+            tone="pink"
+            label="Средняя оценка"
+            value={formatAverage(stats?.average_rating)}
+            hint="Книги без оценки не учитываются"
+            loading={statsLoading}
+          />
+        </Movable>
+        <Movable id="stats:card-pages">
+          <StatCard
+            tone="blue"
+            label="Прочитано страниц"
+            value={pagesTotal.toLocaleString("ru-RU")}
+            hint={withPages.length ? `По книгам, где указаны страницы: ${withPages.length}` : "Страницы в книгах не указаны"}
+            loading={booksLoading}
+          />
+        </Movable>
       </div>
 
       {booksLoading ? (
@@ -87,10 +96,16 @@ export default function StatsPage() {
       ) : (
         <>
           <div className="stats-grid">
-            <BarChart title={chartTitle(period)} buckets={buckets} />
-            <RatingBars data={distribution} />
+            <Movable id="stats:chart">
+              <BarChart title={chartTitle(period)} buckets={buckets} />
+            </Movable>
+            <Movable id="stats:ratings">
+              <RatingBars data={distribution} />
+            </Movable>
           </div>
-          <ReadBooksList books={inPeriod} />
+          <Movable id="stats:list">
+            <ReadBooksList books={inPeriod} />
+          </Movable>
         </>
       )}
     </main>

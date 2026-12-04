@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import RequireAuth from "./components/RequireAuth";
+import { LayoutProvider } from "./layout/LayoutContext";
+import LayoutToolbar from "./layout/LayoutToolbar";
 import HomePage from "./pages/HomePage";
 import AuthPage from "./pages/AuthPage";
 import LibraryPage from "./pages/LibraryPage";
@@ -9,7 +11,7 @@ import ProfilePage from "./pages/ProfilePage";
 
 export default function App() {
   return (
-    <>
+    <LayoutProvider>
       <Header />
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -40,6 +42,7 @@ export default function App() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </>
+      <LayoutToolbar />
+    </LayoutProvider>
   );
 }

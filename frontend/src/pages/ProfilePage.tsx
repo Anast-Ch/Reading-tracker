@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { TOKEN_KEY, isDemo, messageOf } from "../api/client";
 import { changePassword, deleteMe, getMe, updateMe } from "../api/userApi";
 import type { User, UserPatch } from "../api/userApi";
+import Movable from "../layout/Movable";
 import "./ProfilePage.css";
 
 interface Message {
@@ -10,8 +11,8 @@ interface Message {
   text: string;
 }
 
-const PASSWORD_MIN = 8; 
-const PASSWORD_MAX_BYTES = 72; 
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX_BYTES = 72;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ProfilePage() {
@@ -80,7 +81,7 @@ export default function ProfilePage() {
     if (newPw.length < PASSWORD_MIN || new TextEncoder().encode(newPw).length > PASSWORD_MAX_BYTES) {
       return setPwMsg({
         ok: false,
-        text: `Новый пароль: от ${PASSWORD_MIN} символов`,
+        text: `Новый пароль: от ${PASSWORD_MIN} символов, не более ${PASSWORD_MAX_BYTES} байт (кириллица занимает 2 байта на символ)`,
       });
     }
     if (newPw !== repeatPw) return setPwMsg({ ok: false, text: "Пароли не совпадают" });
@@ -143,7 +144,8 @@ export default function ProfilePage() {
 
       {isDemo() && <p className="mut">Демо-режим: данные профиля хранятся только в этом браузере.</p>}
 
-      <section className="profile-summary">
+      <Movable id="profile:summary">
+<section className="profile-summary">
         <div className="avatar" aria-hidden="true">
           {initial}
         </div>
@@ -155,9 +157,11 @@ export default function ProfilePage() {
           Выйти
         </button>
       </section>
+</Movable>
 
       <div className="profile-grid">
-        <form className="profile-card" onSubmit={handleProfileSubmit} noValidate>
+        <Movable id="profile:data">
+<form className="profile-card" onSubmit={handleProfileSubmit} noValidate>
           <h2>Данные</h2>
           <label className="field">
             Имя
@@ -176,8 +180,10 @@ export default function ProfilePage() {
             {savingProfile ? "Сохранение..." : "Сохранить"}
           </button>
         </form>
+</Movable>
 
-        <form className="profile-card" onSubmit={handlePasswordSubmit} noValidate>
+        <Movable id="profile:password">
+<form className="profile-card" onSubmit={handlePasswordSubmit} noValidate>
           <h2>Смена пароля</h2>
           <label className="field">
             Текущий пароль
@@ -200,9 +206,11 @@ export default function ProfilePage() {
             {savingPw ? "Сохранение..." : "Изменить пароль"}
           </button>
         </form>
+</Movable>
       </div>
 
-      <section className="profile-card profile-card--danger">
+      <Movable id="profile:danger">
+<section className="profile-card profile-card--danger">
         <h2>Удаление аккаунта</h2>
         <p>Аккаунт будет удалён вместе со всеми книгами и обложками. Это необратимо.</p>
         {confirmDelete ? (
@@ -225,6 +233,7 @@ export default function ProfilePage() {
           </p>
         )}
       </section>
+</Movable>
     </main>
   );
 }
