@@ -8,31 +8,33 @@
 - `frontend/` — клиентская часть
 - `docs/` — документация (`API.md`, `DB_SCHEMA.md`)
 
-## Запуск backend
+## Запуск
 
-Нужны Python 3.10+ и Docker.
+1. Создать файл с настройками (из корня репозитория) и задать в нём
+   `SECRET_KEY`. Сгенерировать ключ:
 
-1. Запустить базу данных (из корня репозитория):
-
-        docker compose up -d
-
-2. Установить зависимости и настроить окружение:
-
-        cd backend
-        python -m venv venv
-        source venv/bin/activate
-        pip install -r requirements.txt
         cp .env.example .env
+        python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 
-3. Запустить сервер:
+2. Собрать и запустить:
 
-        uvicorn app.main:app --reload
+        docker compose up --build
 
-Swagger: http://localhost:8000/docs
+3. Открыть:
+   - сайт: http://localhost:8080
+   - API: http://localhost:8080/api
+   - Swagger: http://localhost:8080/api/docs
 
-Таблицы создаются автоматически при старте сервера.
+## Данные
 
-## Остановка и сброс базы
+База хранится в томе `pgdata`, загруженные обложки — в томе `covers`.
 
-- Остановить базу: `docker compose stop`
-- Удалить базу вместе с данными: `docker compose down -v`
+Подключиться к базе с компьютера (DBeaver, pgAdmin): `localhost:5433`,
+база `reading_tracker`, пользователь и пароль `reading`. Или из контейнера:
+
+    docker compose exec db psql -U reading reading_tracker
+
+## Остановка и сброс
+
+- Остановить: `Ctrl+C` или `docker compose down` (данные сохраняются).
+- Удалить всё вместе с данными (база и обложки): `docker compose down -v`

@@ -11,10 +11,33 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U reading -d reading_tracker"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U reading -d reading_tracker"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://reading:reading@db:5432/reading_tracker
+      SECRET_KEY: ${SECRET_KEY:?Задайте SECRET_KEY в файле .env (образец в .env.example)}
+      UVICORN_ROOT_PATH: /api
+    volumes:
+      - covers:/app/static/covers
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  covers:

@@ -1,0 +1,7 @@
+# В образ попадают только requirements.txt и app/.
+# .env, venv, загруженные обложки и кэши остаются снаружи.
+*
+!requirements.txt
+!app
+**/__pycache__
+**/*.pyc
