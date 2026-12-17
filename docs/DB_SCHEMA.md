@@ -1,7 +1,9 @@
 # Схема базы данных
 
 СУБД: PostgreSQL 16 (запускается через `docker compose`).
-Таблицы создаются автоматически при старте сервера.
+Схема создаётся и меняется миграциями Alembic (`backend/migrations/versions/`),
+они применяются при старте backend. Номер применённой миграции хранится в
+служебной таблице `alembic_version`.
 
 ## users
 
@@ -48,3 +50,15 @@
 ## Удаление данных
 
 При удалении пользователя все его записи в `user_books` удаляются каскадом.
+
+## Новая миграция
+
+После изменения моделей в `backend/app/models/` (из корня репозитория,
+описание латиницей — из него получается имя файла):
+
+    docker compose run --rm --user "$(id -u):$(id -g)" \
+        -v "$PWD/backend/migrations:/app/migrations" \
+        backend alembic revision --autogenerate -m "add reading goals"
+
+Файл появится в `backend/migrations/versions/`, его нужно проверить перед
+коммитом.

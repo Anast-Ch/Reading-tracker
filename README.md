@@ -34,6 +34,14 @@
 
     docker compose exec db psql -U reading reading_tracker
 
+## Миграции базы
+
+Схема базы меняется миграциями Alembic (`backend/migrations/`), они
+применяются автоматически при старте backend. Если backend не запускается
+на базе, созданной до появления миграций, один раз выполнить:
+
+    docker compose run --rm backend alembic stamp 0001
+
 ## Остановка и сброс
 
 - Остановить: `Ctrl+C` или `docker compose down` (данные сохраняются).
