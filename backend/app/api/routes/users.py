@@ -5,6 +5,7 @@ from app.api.deps import get_current_user
 from app.core.exceptions import EmailAlreadyExistsError, WrongPasswordError
 from app.db.database import get_db
 from app.models.user import User
+from app.schemas.layout import LayoutIn, LayoutOut
 from app.schemas.user import PasswordChange, UserOut, UserUpdate
 from app.services.user_service import UserService
 
@@ -43,6 +44,23 @@ def change_password(
     except WrongPasswordError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/me/layout", response_model=LayoutOut)
+def get_layout(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return {"positions": UserService(db).get_layout(current_user)}
+
+
+@router.put("/me/layout", response_model=LayoutOut)
+def save_layout(
+    data: LayoutIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return {"positions": UserService(db).save_layout(current_user, data.positions)}
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)

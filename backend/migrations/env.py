@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import user, user_book  # noqa: F401  (регистрирует таблицы в Base)
+from app.models import user, user_book, user_layout  # noqa: F401  (регистрирует таблицы в Base)
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
