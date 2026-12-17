@@ -1,7 +1,9 @@
-# В образ попадают только requirements.txt и app/.
+# В образ попадают только requirements.txt, app/ и миграции.
 # .env, venv, загруженные обложки и кэши остаются снаружи.
 *
 !requirements.txt
+!alembic.ini
+!migrations
 !app
 **/__pycache__
 **/*.pyc
