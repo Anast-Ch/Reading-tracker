@@ -4,9 +4,6 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import auth, books, search, stats, users
 from app.core.config import COVERS_DIR, STATIC_DIR, settings
-from app.db.base import Base
-from app.db.database import engine
-from app.models import user, user_book  # noqa: F401
 
 app = FastAPI(title="Reading Tracker API")
 
@@ -18,7 +15,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Base.metadata.create_all(bind=engine)
 COVERS_DIR.mkdir(parents=True, exist_ok=True)
 
 app.include_router(auth.router)
