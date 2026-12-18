@@ -15,6 +15,51 @@ const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function PasswordInput({
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete: string;
+  placeholder?: string;
+}) {
+  const [shown, setShown] = useState(false);
+
+  return (
+    <div className="password-field">
+      <input
+        type={shown ? "text" : "password"}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      <button
+        type="button"
+        className="password-field__eye"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? "Скрыть пароль" : "Показать пароль"}
+        tabIndex={-1}
+      >
+        {shown ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
+      </button>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
@@ -145,95 +190,107 @@ export default function ProfilePage() {
       {isDemo() && <p className="mut">Демо-режим: данные профиля хранятся только в этом браузере.</p>}
 
       <Movable id="profile:summary">
-<section className="profile-summary">
-        <div className="avatar" aria-hidden="true">
-          {initial}
-        </div>
-        <div>
-          <p className="profile-summary__name">{user.name ?? "Имя не задано"}</p>
-          <p className="mut">{user.email}</p>
-        </div>
-        <button type="button" className="btn btn--ghost profile-summary__logout" onClick={logout}>
-          Выйти
-        </button>
-      </section>
-</Movable>
+        <section className="profile-summary">
+          <div className="avatar" aria-hidden="true">
+            {initial}
+          </div>
+          <div>
+            <p className="profile-summary__name">{user.name ?? "Имя не задано"}</p>
+            <p className="mut">{user.email}</p>
+          </div>
+          <button type="button" className="btn btn--ghost profile-summary__logout" onClick={logout}>
+            Выйти
+          </button>
+        </section>
+      </Movable>
 
       <div className="profile-grid">
         <Movable id="profile:data">
-<form className="profile-card" onSubmit={handleProfileSubmit} noValidate>
-          <h2>Данные</h2>
-          <label className="field">
-            Имя
-            <input value={name} maxLength={150} onChange={(e) => setName(e.target.value)} placeholder="Как к вам обращаться" />
-          </label>
-          <label className="field">
-            Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          {profileMsg && (
-            <p role="status" className={`form-msg ${profileMsg.ok ? "form-msg--ok" : "form-msg--err"}`}>
-              {profileMsg.text}
-            </p>
-          )}
-          <button type="submit" className="btn btn--yellow profile-card__btn" disabled={savingProfile}>
-            {savingProfile ? "Сохранение..." : "Сохранить"}
-          </button>
-        </form>
-</Movable>
+          <form className="profile-card" onSubmit={handleProfileSubmit} noValidate>
+            <h2>Данные</h2>
+            <label className="field">
+              Имя
+              <input value={name} maxLength={150} onChange={(e) => setName(e.target.value)} placeholder="Как к вам обращаться" />
+            </label>
+            <label className="field">
+              Email
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            {profileMsg && (
+              <p role="status" className={`form-msg ${profileMsg.ok ? "form-msg--ok" : "form-msg--err"}`}>
+                {profileMsg.text}
+              </p>
+            )}
+            <button type="submit" className="btn btn--yellow profile-card__btn" disabled={savingProfile}>
+              {savingProfile ? "Сохранение..." : "Сохранить"}
+            </button>
+          </form>
+        </Movable>
 
         <Movable id="profile:password">
-<form className="profile-card" onSubmit={handlePasswordSubmit} noValidate>
-          <h2>Смена пароля</h2>
-          <label className="field">
-            Текущий пароль
-            <input type="password" autoComplete="current-password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} />
-          </label>
-          <label className="field">
-            Новый пароль
-            <input type="password" autoComplete="new-password" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
-          </label>
-          <label className="field">
-            Повторите новый пароль
-            <input type="password" autoComplete="new-password" value={repeatPw} onChange={(e) => setRepeatPw(e.target.value)} />
-          </label>
-          {pwMsg && (
-            <p role="status" className={`form-msg ${pwMsg.ok ? "form-msg--ok" : "form-msg--err"}`}>
-              {pwMsg.text}
-            </p>
-          )}
-          <button type="submit" className="btn btn--blue profile-card__btn" disabled={savingPw}>
-            {savingPw ? "Сохранение..." : "Изменить пароль"}
-          </button>
-        </form>
-</Movable>
+          <form className="profile-card" onSubmit={handlePasswordSubmit} noValidate>
+            <h2>Смена пароля</h2>
+            <label className="field">
+              Текущий пароль
+              <PasswordInput
+                value={currentPw}
+                onChange={setCurrentPw}
+                autoComplete="current-password"
+              />
+            </label>
+            <label className="field">
+              Новый пароль
+              <PasswordInput
+                value={newPw}
+                onChange={setNewPw}
+                autoComplete="new-password"
+              />
+            </label>
+            <label className="field">
+              Повторите новый пароль
+              <PasswordInput
+                value={repeatPw}
+                onChange={setRepeatPw}
+                autoComplete="new-password"
+              />
+            </label>
+            {pwMsg && (
+              <p role="status" className={`form-msg ${pwMsg.ok ? "form-msg--ok" : "form-msg--err"}`}>
+                {pwMsg.text}
+              </p>
+            )}
+            <button type="submit" className="btn btn--blue profile-card__btn" disabled={savingPw}>
+              {savingPw ? "Сохранение..." : "Изменить пароль"}
+            </button>
+          </form>
+        </Movable>
       </div>
 
       <Movable id="profile:danger">
-<section className="profile-card profile-card--danger">
-        <h2>Удаление аккаунта</h2>
-        <p>Аккаунт будет удалён вместе со всеми книгами и обложками. Это необратимо.</p>
-        {confirmDelete ? (
-          <div className="profile-actions">
-            <button type="button" className="btn btn--danger" onClick={handleDelete}>
-              Да, удалить навсегда
+        <section className="profile-card profile-card--danger">
+          <h2>Удаление аккаунта</h2>
+          <p>Аккаунт будет удалён вместе со всеми книгами и обложками. Это необратимо.</p>
+          {confirmDelete ? (
+            <div className="profile-actions">
+              <button type="button" className="btn btn--danger" onClick={handleDelete}>
+                Да, удалить навсегда
+              </button>
+              <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)}>
+                Отмена
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn--ghost profile-card__btn" onClick={() => setConfirmDelete(true)}>
+              Удалить аккаунт
             </button>
-            <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)}>
-              Отмена
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="btn btn--ghost profile-card__btn" onClick={() => setConfirmDelete(true)}>
-            Удалить аккаунт
-          </button>
-        )}
-        {deleteError && (
-          <p role="alert" className="form-msg form-msg--err">
-            {deleteError}
-          </p>
-        )}
-      </section>
-</Movable>
+          )}
+          {deleteError && (
+            <p role="alert" className="form-msg form-msg--err">
+              {deleteError}
+            </p>
+          )}
+        </section>
+      </Movable>
     </main>
   );
 }

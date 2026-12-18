@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import type { ReactNode } from "react";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useLayout } from "./LayoutContext";
 import "./layout.css";
 
@@ -10,10 +11,12 @@ interface Props {
 }
 
 export default function Movable({ id, children, className }: Props) {
-  const { editing, positions } = useLayout();
+  const desktop = useMediaQuery("(min-width: 901px)");
+  const { editing: editingMode, positions } = useLayout();
+  const editing = editingMode && desktop;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled: !editing });
 
-  const saved = positions[id];
+  const saved = desktop ? positions[id] : undefined;
   const x = (saved?.x ?? 0) + (transform?.x ?? 0);
   const y = (saved?.y ?? 0) + (transform?.y ?? 0);
   const moved = x !== 0 || y !== 0;

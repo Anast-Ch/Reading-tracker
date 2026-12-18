@@ -1,0 +1,59 @@
+:root {
+  --feather-w: 70px;
+  --feather-h: 110px;
+  --feather-tip-x: 0.08;
+  --feather-tip-y: 0.97;
+  --feather-rotate: 20deg;
+}
+
+.custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0;
+  transition: opacity 0.15s;
+  will-change: transform;
+}
+
+.custom-cursor--visible {
+  opacity: 1;
+}
+
+.custom-cursor__img {
+  position: absolute;
+  width: var(--feather-w);
+  height: var(--feather-h);
+  left: calc(var(--feather-w) * var(--feather-tip-x) * -1);
+  top: calc(var(--feather-h) * var(--feather-tip-y) * -1);
+  transform-origin: calc(var(--feather-w) * var(--feather-tip-x)) calc(var(--feather-h) * var(--feather-tip-y));
+  transform: rotate(var(--feather-rotate));
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, 0.25));
+}
+
+.custom-cursor--debug::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: red;
+}
+
+.hide-native-cursor,
+.hide-native-cursor * {
+  cursor: none !important;
+}
+
+@media (pointer: coarse) {
+  .custom-cursor {
+    display: none;
+  }
+}
