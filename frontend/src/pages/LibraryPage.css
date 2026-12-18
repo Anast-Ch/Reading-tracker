@@ -3,7 +3,7 @@
 .lib-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .lib-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
 .lib-tab { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font: 600 16px Inter, 'MainFont', sans-serif; color: var(--ink); cursor: pointer; }
-.lib-tab[aria-selected="true"] { background: var(--yellow); }
+.lib-tab[aria-selected="true"] { background: var(--lime); }
 .lib-tab__count { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--ink); color: #fff; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
 
 .lib-sort { display: flex; align-items: center; gap: 10px; font-weight: 500; }

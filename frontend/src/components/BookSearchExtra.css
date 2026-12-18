@@ -1,0 +1,48 @@
+.book-search__placeholder {
+  font: 700 20px "Roboto Slab", Georgia, serif;
+  color: var(--ink);
+}
+
+.book-search__results li + li {
+  border-top: 1px solid rgba(22, 22, 22, 0.08);
+}
+
+.book-search__more {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px Inter, 'MainFont', sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.book-search__more:hover:not(:disabled) {
+  background: var(--cream);
+}
+
+.search-selected__info .field__error {
+  margin: 0;
+}
+
+.search-selected__card {
+  align-items: stretch;
+}
+
+.search-selected__cover {
+  position: relative;
+  width: 90px;
+  height: auto;
+  min-height: 120px;
+  align-self: stretch;
+}
+
+.search-selected__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

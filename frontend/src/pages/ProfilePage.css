@@ -15,6 +15,45 @@
 .form-msg--err { color: #b3261e; }
 .btn--danger { background: #b3261e; border-color: #b3261e; color: #fff; }
 
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-field__eye {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.password-field__eye:hover {
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.password-field__eye svg {
+  width: 20px;
+  height: 20px;
+}
+
 @media (max-width: 900px) {
   .profile-grid { grid-template-columns: 1fr; }
 }

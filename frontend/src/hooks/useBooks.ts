@@ -10,12 +10,14 @@ import {
   uploadCover,
 } from "../api/booksApi";
 import type { BookQuery } from "../api/booksApi";
+import { setCoverFromFantlab } from "../api/searchApi";
 import { messageOf } from "../api/client";
 import type { Book, BookInput, Counts } from "../types";
 
 export interface CoverChange {
-  file?: File; 
-  remove?: boolean; 
+  file?: File;
+  remove?: boolean;
+  fantlabEditionId?: number;
 }
 
 const EMPTY_COUNTS: Counts = { want_to_read: 0, reading: 0, read: 0 };
@@ -23,6 +25,7 @@ const EMPTY_COUNTS: Counts = { want_to_read: 0, reading: 0, read: 0 };
 async function applyCover(id: number, cover?: CoverChange): Promise<string | null> {
   try {
     if (cover?.file) await uploadCover(id, cover.file);
+    else if (cover?.fantlabEditionId) await setCoverFromFantlab(id, cover.fantlabEditionId);
     else if (cover?.remove) await deleteCover(id);
     return null;
   } catch (e) {
@@ -41,7 +44,7 @@ export function useBooks(query: BookQuery) {
   const { status, year } = query;
 
   const reload = useCallback(async () => {
-    const id = ++lastRequest.current; 
+    const id = ++lastRequest.current;
     try {
       const [b, c, y] = await Promise.all([
         getBooks({ status, year }),

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Bucket } from "../lib/period";
 
 interface Props {
@@ -19,7 +20,7 @@ export default function BarChart({ title, buckets }: Props) {
               <span className="chart__count">{b.count}</span>
               <div
                 className={`chart__bar${b.count === 0 ? " chart__bar--zero" : ""}`}
-                style={{ height: `${(b.count / max) * 85}%` }}
+                style={{ "--value": b.count / max } as CSSProperties}
               />
             </div>
             <span className="chart__label">{b.label}</span>

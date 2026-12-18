@@ -4,6 +4,7 @@ import BookCard from "../components/BookCard";
 import BookDialog from "../components/BookDialog";
 import { useBooks } from "../hooks/useBooks";
 import type { CoverChange } from "../hooks/useBooks";
+import Movable from "../layout/Movable";
 import { todayStr } from "../lib/date";
 import type { Book, BookInput, Status } from "../types";
 import { STATUSES, STATUS_LABELS } from "../types";
@@ -25,8 +26,8 @@ export default function LibraryPage() {
   const activeYear = tab === "read" ? year : null;
 
   const { books, counts, years, loading, error, create, update, remove } = useBooks({
-      status: tab,
-      year: activeYear ?? undefined,
+    status: tab,
+    year: activeYear ?? undefined,
   });
 
   const shownYear = activeYear !== null && years.includes(activeYear) ? activeYear : null;
@@ -34,7 +35,7 @@ export default function LibraryPage() {
   async function handleSave(data: BookInput, cover: CoverChange) {
     const warning = editing ? await update(editing.id, data, cover) : await create(data, cover);
     setNotice(warning ?? "");
-    setTab(data.status); 
+    setTab(data.status);
   }
 
   async function handleMove(book: Book, target: Status) {
@@ -70,9 +71,11 @@ export default function LibraryPage() {
     <main className="container page">
       <div className="page__head">
         <h1>Моя библиотека</h1>
-        <button type="button" className="btn btn--yellow" onClick={() => setCreating(true)}>
-          + Добавить книгу
-        </button>
+        <Movable id="library:add">
+          <button type="button" className="btn btn--yellow" onClick={() => setCreating(true)}>
+            + Добавить книгу
+          </button>
+        </Movable>
       </div>
 
       {isDemo() && (
@@ -86,47 +89,51 @@ export default function LibraryPage() {
       )}
 
       <div className="lib-toolbar">
-        <div className="lib-tabs" role="tablist" aria-label="Списки книг">
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              id={`tab-${s}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === s}
-              aria-controls="lib-panel"
-              className="lib-tab"
-              onClick={() => setTab(s)}
-            >
-              {STATUS_LABELS[s]}
-              <span className="lib-tab__count">{counts[s]}</span>
-            </button>
-          ))}
-        </div>
+        <Movable id="library:tabs">
+          <div className="lib-tabs" role="tablist" aria-label="Списки книг">
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                id={`tab-${s}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === s}
+                aria-controls="lib-panel"
+                className="lib-tab"
+                onClick={() => setTab(s)}
+              >
+                {STATUS_LABELS[s]}
+                <span className="lib-tab__count">{counts[s]}</span>
+              </button>
+            ))}
+          </div>
+        </Movable>
       </div>
 
       {tab === "read" && years.length > 0 && (
-        <div className="chips" role="group" aria-label="Фильтр по году окончания">
-          <button
-            type="button"
-            className={`chip${shownYear === null ? " chip--on" : ""}`}
-            aria-pressed={shownYear === null}
-            onClick={() => setYear(null)}
-          >
-            Все годы
-          </button>
-          {years.map((y) => (
+        <Movable id="library:years">
+          <div className="chips" role="group" aria-label="Фильтр по году окончания">
             <button
-              key={y}
               type="button"
-              className={`chip${shownYear === y ? " chip--on" : ""}`}
-              aria-pressed={shownYear === y}
-              onClick={() => setYear(y)}
+              className={`chip${shownYear === null ? " chip--on" : ""}`}
+              aria-pressed={shownYear === null}
+              onClick={() => setYear(null)}
             >
-              {y}
+              Все годы
             </button>
-          ))}
-        </div>
+            {years.map((y) => (
+              <button
+                key={y}
+                type="button"
+                className={`chip${shownYear === y ? " chip--on" : ""}`}
+                aria-pressed={shownYear === y}
+                onClick={() => setYear(y)}
+              >
+                {y}
+              </button>
+            ))}
+          </div>
+        </Movable>
       )}
 
       <div id="lib-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
@@ -143,13 +150,9 @@ export default function LibraryPage() {
         ) : (
           <div className="grid">
             {books.map((b) => (
-              <BookCard 
-                key={b.id} 
-                book={b} 
-                onEdit={setEditing} 
-                onDelete={handleDelete} 
-                onMove={handleMove} 
-              />
+              <Movable key={b.id} id={`library:book-${b.id}`}>
+                <BookCard book={b} onEdit={setEditing} onDelete={handleDelete} onMove={handleMove} />
+              </Movable>
             ))}
           </div>
         )}

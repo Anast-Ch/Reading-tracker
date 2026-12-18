@@ -1,26 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { coverUrl } from "../api/booksApi";
 import { messageOf } from "../api/client";
+import { getEdition } from "../api/searchApi";
+import type { EditionInfo, SearchItem } from "../api/searchApi";
 import type { CoverChange } from "../hooks/useBooks";
 import type { Book, BookInput, Status } from "../types";
 import { STATUSES, STATUS_LABELS } from "../types";
 import { todayStr } from "../lib/date";
 import { validateCover } from "../lib/image";
+import BookSearch from "./BookSearch";
 import StarRating from "./StarRating";
-import BookSearch from "./BookSearch"; 
 
 interface Props {
   book?: Book;
   defaultStatus: Status;
   onSave: (data: BookInput, cover: CoverChange) => Promise<void>;
   onClose: () => void;
-}
-interface SearchResult {
-  title: string;
-  author: string;
-  publish_year?: number;
-  pages_count?: number;
-  cover_url?: string;
 }
 
 const isPositiveInt = (s: string) => /^\d+$/.test(s) && Number(s) > 0;
@@ -44,17 +39,27 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
   const [coverRemoved, setCoverRemoved] = useState(false);
   const [coverError, setCoverError] = useState("");
 
+  const [selectedItem, setSelectedItem] = useState<SearchItem | null>(null);
+  const [edition, setEdition] = useState<EditionInfo | null>(null);
+  const [editionLoading, setEditionLoading] = useState(false);
+  const [editionNote, setEditionNote] = useState("");
+  const editionRequest = useRef(0);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const blobUrl = useRef<string | null>(null);
 
-  const [selectedSearchBook, setSelectedSearchBook] = useState<any>(null);
+  const fantlabCover = !coverFile && !coverRemoved && selectedItem?.cover_url ? selectedItem.cover_url : undefined;
+  const shownCover = coverPreview ?? fantlabCover;
 
-  useEffect(() => () => {
-    if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
+    },
+    []
+  );
 
   function changeStatus(s: Status) {
     setStatus(s);
@@ -84,21 +89,50 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
     if (fileRef.current) fileRef.current.value = "";
   }
 
-  function handleSearchSelect(searchBook: SearchResult) {
-    setSelectedSearchBook(searchBook);
-    setTitle(searchBook.title);
-    setAuthor(searchBook.author);
-    if (searchBook.publish_year) setPublishYear(searchBook.publish_year.toString());
-    if (searchBook.pages_count) setPages(searchBook.pages_count.toString());
+  function handleSearchSelect(item: SearchItem) {
+    const id = ++editionRequest.current;
+    setSelectedItem(item);
+    setTitle(item.title);
+    setAuthor(item.author ?? "");
+    setPublishYear("");
+    setPages("");
+    setEdition(null);
+    setEditionNote("");
+    setCoverRemoved(false);
     setErrors((prev) => ({ ...prev, title: "", author: "" }));
+    if (item.edition_id === null) {
+      setEditionLoading(false);
+      return;
+    }
+    setEditionLoading(true);
+    getEdition(item.edition_id)
+      .then((info) => {
+        if (id !== editionRequest.current) return;
+        setEdition(info);
+        if (info.publish_year) setPublishYear((prev) => prev || String(info.publish_year));
+        if (info.pages_count) setPages((prev) => prev || String(info.pages_count));
+      })
+      .catch((e) => {
+        if (id === editionRequest.current) {
+          setEditionNote(`Страницы и год не загрузились, заполните вручную. ${messageOf(e)}`);
+        }
+      })
+      .finally(() => {
+        if (id === editionRequest.current) setEditionLoading(false);
+      });
   }
 
   function handleSearchClear() {
-    setSelectedSearchBook(null);
+    editionRequest.current++;
+    setSelectedItem(null);
+    setEdition(null);
+    setEditionLoading(false);
+    setEditionNote("");
     setTitle("");
     setAuthor("");
     setPublishYear("");
     setPages("");
+    setCoverRemoved(false);
     setErrors({});
   }
 
@@ -140,7 +174,11 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
       finish_date: status === "read" ? finishDate : null,
       rating: status === "read" ? rating : null,
     };
-    const cover: CoverChange = coverFile ? { file: coverFile } : coverRemoved && book?.cover_path ? { remove: true } : {};
+
+    let cover: CoverChange = {};
+    if (coverFile) cover = { file: coverFile };
+    else if (coverRemoved && book?.cover_path) cover = { remove: true };
+    else if (!book && selectedItem?.edition_id && !coverRemoved) cover = { fantlabEditionId: selectedItem.edition_id };
 
     setSaving(true);
     try {
@@ -165,13 +203,6 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
       >
         <h2 id="dialog-title">{book ? "Редактировать книгу" : "Новая книга"}</h2>
 
-        {!book && (
-          <BookSearch
-            onSelect={handleSearchSelect}
-            selectedBook={selectedSearchBook}
-            onClear={handleSearchClear}
-          />
-        )}
         <label className="field">
           Список
           <select value={status} onChange={(e) => changeStatus(e.target.value as Status)}>
@@ -183,9 +214,20 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
           </select>
         </label>
 
+        {!book && (
+          <BookSearch
+            selected={selectedItem}
+            edition={edition}
+            editionLoading={editionLoading}
+            note={editionNote}
+            onSelect={handleSearchSelect}
+            onClear={handleSearchClear}
+          />
+        )}
+
         <label className="field">
           Название
-          <input value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          <input value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} autoFocus={Boolean(book)} />
           {errors.title && <span className="field__error">{errors.title}</span>}
         </label>
 
@@ -242,8 +284,8 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
         <div className="field">
           Обложка (необязательно)
           <div className="cover-upload">
-            {coverPreview ? (
-              <img className="cover cover--preview" src={coverPreview} alt="Выбранная обложка" />
+            {shownCover ? (
+              <img className="cover cover--preview" src={shownCover} alt="Выбранная обложка" />
             ) : (
               <div className="cover cover--preview cover--empty" aria-hidden="true">
                 ?
@@ -258,9 +300,9 @@ export default function BookDialog({ book, defaultStatus, onSave, onClose }: Pro
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
               <button type="button" className="btn btn--blue btn--small" onClick={() => fileRef.current?.click()}>
-                {coverPreview ? "Заменить" : "Загрузить файл"}
+                {shownCover ? "Заменить" : "Загрузить файл"}
               </button>
-              {coverPreview && (
+              {shownCover && (
                 <button type="button" className="btn btn--ghost btn--small" onClick={removeCover}>
                   Убрать
                 </button>
