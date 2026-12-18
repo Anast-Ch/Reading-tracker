@@ -39,6 +39,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
   const [positions, setPositions] = useState<Layout>({});
   const [editing, setEditing] = useState(false);
   const dirty = useRef(false);
+  const canSave = useRef(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -48,17 +49,22 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     dirty.current = false;
+    canSave.current = false;
     setPositions({});
-    getLayout(userKey).then((layout) => {
-      if (!cancelled) setPositions(layout);
-    });
+    getLayout(userKey)
+      .then((layout) => {
+        if (cancelled) return;
+        setPositions(layout);
+        canSave.current = true;
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [userKey]);
 
   useEffect(() => {
-    if (!dirty.current) return;
+    if (!dirty.current || !canSave.current) return;
     const timer = window.setTimeout(() => {
       dirty.current = false;
       saveLayout(userKey, positions).catch(() => undefined);
